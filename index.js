@@ -14,21 +14,15 @@ axiosRetry(axios, {
   },
 });
 
-const SJC_API = 'https://sjc.com.vn/GoldPrice/Services/PriceService.ashx';
-
-let cachedData = { message: null, timestamp: 0 };
-
-async function getSJCPriceCached(branch = 'Hồ Chí Minh') {
-  const now = Date.now();
-  if (cachedData.message && now - cachedData.timestamp < 5 * 60 * 1000) {
-    console.log('🟡 Dùng dữ liệu cache.');
-    return cachedData.message;
-  }
-
-  const message = await getSJCPrice(branch);
-  cachedData = { message, timestamp: now };
-  return message;
+function normalizeText(text) {
+  return text
+    .normalize('NFD') // tách ký tự có dấu (VD: "á" → "a" + "́")
+    .replace(/[\u0300-\u036f]/g, '') // xóa toàn bộ dấu
+    .toLowerCase()
+    .trim();
 }
+
+const SJC_API = 'https://sjc.com.vn/GoldPrice/Services/PriceService.ashx';
 
 async function getSJCPrice(branch = 'Hồ Chí Minh') {
   try {
@@ -54,7 +48,9 @@ async function getSJCPrice(branch = 'Hồ Chí Minh') {
 
     if (!success || !data) throw new Error("Không nhận được dữ liệu hợp lệ từ SJC.");
 
-    const filtered = data.filter(item => item.BranchName.toLowerCase() === branch.toLowerCase());
+    const normalizedBranch = normalizeText(branch);
+
+    const filtered = data.filter(item => normalizeText(item.BranchName) === normalizedBranch);
     if (filtered.length === 0) return `❌ Không tìm thấy dữ liệu cho khu vực "${branch}".`;
 
     let message = `🏅 Giá vàng SJC - ${branch}\n🕒 ${latestDate}\n(ĐVT: ngàn đồng/lượng)\n-----------------------------------\n`;
@@ -72,4 +68,4 @@ async function getSJCPrice(branch = 'Hồ Chí Minh') {
   }
 }
 
-module.exports = { getSJCPriceCached, getSJCPrice };
+module.exports = { getSJCPrice };

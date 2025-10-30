@@ -54,7 +54,7 @@ async function getSJCPrice(branch = 'Hồ Chí Minh') {
 
     if (!success || !data) throw new Error("Không nhận được dữ liệu hợp lệ từ SJC.");
 
-    const filtered = data.filter(item => item.BranchName === branch);
+    const filtered = data.filter(item => item.BranchName.toLowerCase() === branch.toLowerCase());
     if (filtered.length === 0) return `❌ Không tìm thấy dữ liệu cho khu vực "${branch}".`;
 
     let message = `🏅 Giá vàng SJC - ${branch}\n🕒 ${latestDate}\n(ĐVT: ngàn đồng/lượng)\n-----------------------------------\n`;
